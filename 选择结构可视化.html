@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>选择结构算法可视化演示</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            min-height: 100vh;
+            color: #fff;
+        }
+
+        /* 顶部标题 */
+        .header {
+            background: rgba(0,0,0,0.4);
+            padding: 15px 30px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .header h1 {
+            font-size: 1.4rem;
+            color: #7ee8fa;
+            text-shadow: 0 0 20px rgba(126,232,250,0.5);
+        }
+
+        /* 引导说明 */
+        .guide-tip {
+            background: linear-gradient(90deg, rgba(126,232,250,0.15), rgba(232,213,163,0.15));
+            border-left: 4px solid #7ee8fa;
+            padding: 12px 20px;
+            margin: 0 30px 0 30px;
+            border-radius: 0 8px 8px 0;
+            text-align: center;
+            font-size: 0.95rem;
+            color: #e8d5a3;
+            animation: tipGlow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes tipGlow {
+            from { box-shadow: 0 0 5px rgba(126,232,250,0.3); }
+            to { box-shadow: 0 0 15px rgba(126,232,250,0.5); }
+        }
+
+        /* Tab 切换 */
+        .tab-nav {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            padding: 15px;
+            background: rgba(0,0,0,0.3);
+        }
+
+        .tab-btn {
+            padding: 10px 24px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            border: 2px solid rgba(126,232,250,0.3);
+            border-radius: 25px;
+            background: transparent;
+            color: #7ee8fa;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .tab-btn:hover {
+            border-color: #7ee8fa;
+            background: rgba(126,232,250,0.1);
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, #7ee8fa, #e8d5a3);
+            border-color: transparent;
+            color: #0f0c29;
+        }
+
+        /* 主内容区 */
+        .main {
+            display: flex;
+            height: calc(100vh - 160px);
+            padding: 15px;
+            gap: 15px;
+            align-items: stretch;
+        }
+
+        /* 左侧交互区 - 实线边框 */
+        .control-panel {
+            flex: 1;
+            background: rgba(0,0,0,0.4);
+            border-radius: 16px;
+            border: 2px solid rgba(126,232,250,0.4);
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .control-title {
+            font-size: 1rem;
+            color: #7ee8fa;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* 滑块样式 */
+        .slider-container {
+            width: 100%;
+            max-width: 320px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 12px;
+            padding: 25px 20px;
+        }
+
+        .slider-label {
+            font-size: 0.85rem;
+            color: #888;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 10px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: linear-gradient(90deg, #00c853, #ffeb3b 50%, #ff5252);
+            border-radius: 5px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 28px;
+            height: 28px;
+            background: #fff;
+            border-radius: 50%;
+            box-shadow: 0 0 15px rgba(126,232,250,0.9), 0 2px 8px rgba(0,0,0,0.4);
+            cursor: pointer;
+        }
+
+        .slider-value {
+            font-size: 3.5rem;
+            font-weight: bold;
+            text-align: center;
+            margin: 15px 0 5px;
+            font-variant-numeric: tabular-nums;
+            color: #fff;
+            text-shadow: 0 0 20px rgba(126,232,250,0.5);
+        }
+
+        .slider-unit {
+            text-align: center;
+            font-size: 1.2rem;
+            color: #888;
+        }
+
+        /* 结果印章 */
+        .stamp-box {
+            margin-top: 15px;
+            padding: 25px 40px;
+            border-radius: 16px;
+            text-align: center;
+            transition: all 0.4s;
+            min-width: 200px;
+            position: relative;
+        }
+
+        .stamp-box::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 16px;
+            border: 3px solid;
+            opacity: 0.6;
+        }
+
+        .stamp-box.open {
+            background: rgba(105,240,174,0.12);
+        }
+        .stamp-box.open::before { border-color: #69f0ae; }
+        .stamp-box.open .stamp-icon { color: #69f0ae; }
+
+        .stamp-box.alarm {
+            background: rgba(255,107,107,0.12);
+        }
+        .stamp-box.alarm::before { border-color: #ff6b6b; }
+        .stamp-box.alarm .stamp-icon { color: #ff6b6b; }
+
+        .stamp-box.ice {
+            background: rgba(129,212,250,0.12);
+        }
+        .stamp-box.ice::before { border-color: #81d4fa; }
+        .stamp-box.ice .stamp-icon { color: #81d4fa; }
+
+        .stamp-box.water {
+            background: rgba(79,195,247,0.12);
+        }
+        .stamp-box.water::before { border-color: #4fc3f7; }
+        .stamp-box.water .stamp-icon { color: #4fc3f7; }
+
+        .stamp-box.steam {
+            background: rgba(255,138,101,0.12);
+        }
+        .stamp-box.steam::before { border-color: #ff8a65; }
+        .stamp-box.steam .stamp-icon { color: #ff8a65; }
+
+        .stamp-box.excellent {
+            background: rgba(255,213,79,0.12);
+        }
+        .stamp-box.excellent::before { border-color: #ffd54f; }
+        .stamp-box.excellent .stamp-icon { color: #ffd54f; }
+
+        .stamp-box.good {
+            background: rgba(129,199,132,0.12);
+        }
+        .stamp-box.good::before { border-color: #81c784; }
+        .stamp-box.good .stamp-icon { color: #81c784; }
+
+        .stamp-box.pass {
+            background: rgba(100,181,246,0.12);
+        }
+        .stamp-box.pass::before { border-color: #64b5f6; }
+        .stamp-box.pass .stamp-icon { color: #64b5f6; }
+
+        .stamp-box.fail {
+            background: rgba(239,83,80,0.12);
+        }
+        .stamp-box.fail::before { border-color: #ef5350; }
+        .stamp-box.fail .stamp-icon { color: #ef5350; }
+
+        .stamp-icon { font-size: 2.8rem; }
+        .stamp-text { font-size: 1.3rem; font-weight: bold; margin-top: 8px; }
+        .stamp-box.open .stamp-text { color: #69f0ae; }
+        .stamp-box.alarm .stamp-text { color: #ff6b6b; }
+        .stamp-box.ice .stamp-text { color: #81d4fa; }
+        .stamp-box.water .stamp-text { color: #4fc3f7; }
+        .stamp-box.steam .stamp-text { color: #ff8a65; }
+        .stamp-box.excellent .stamp-text { color: #ffd54f; }
+        .stamp-box.good .stamp-text { color: #81c784; }
+        .stamp-box.pass .stamp-text { color: #64b5f6; }
+        .stamp-box.fail .stamp-text { color: #ef5350; }
+
+        /* 右侧可视化区 - 虚线边框 */
+        .viz-panel {
+            flex: 1.6;
+            background: rgba(0,0,0,0.3);
+            border-radius: 16px;
+            border: 2px dashed rgba(126,232,250,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* SVG 流程图 */
+        svg.flowchart {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .node-shape {
+            fill: rgba(255,255,255,0.05);
+            stroke: #5c6bc0;
+            stroke-width: 2;
+        }
+
+        .node-text {
+            font-size: 13px;
+            fill: #b0b0b0;
+            text-anchor: middle;
+            dominant-baseline: middle;
+            font-family: 'Microsoft YaHei', sans-serif;
+        }
+
+        .connector {
+            fill: none;
+            stroke: #5c6bc0;
+            stroke-width: 2;
+        }
+
+        .branch-label {
+            font-size: 11px;
+            fill: #666;
+        }
+
+        /* 节点高亮 */
+        .node.active-node .node-shape {
+            stroke: #ff3333;
+            stroke-width: 3;
+            fill: rgba(255,51,51,0.15);
+            filter: drop-shadow(0 0 10px rgba(255,51,51,0.7));
+        }
+        .node.active-node .node-text { fill: #fff; font-weight: bold; }
+
+        /* 路径流光动画 */
+        .connector.active-path {
+            stroke: #ff3333;
+            stroke-width: 3.5;
+            stroke-dasharray: 12;
+            animation: flow 0.6s linear infinite;
+            filter: drop-shadow(0 0 5px #ff3333);
+        }
+
+        @keyframes flow {
+            to { stroke-dashoffset: -24; }
+        }
+
+        /* 汇聚点样式 */
+        .merge-point {
+            fill: #5c6bc0;
+        }
+        .merge-point.active-dot {
+            fill: #ff3333;
+            filter: drop-shadow(0 0 5px #ff3333);
+        }
+
+        /* 隐藏 */
+        .view { display: none; }
+        .view.active { display: flex; width: 100%; height: 100%; }
+
+        /* 底部状态栏 */
+        .status-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0,0,0,0.95);
+            padding: 12px 30px;
+            border-top: 1px solid rgba(126,232,250,0.2);
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .status-label {
+            color: #7ee8fa;
+            font-size: 0.9rem;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        /* Python代码显示 */
+        .code-display {
+            flex: 1;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px 12px;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 0.9rem;
+            align-items: center;
+        }
+
+        .code-line {
+            color: #888;
+            white-space: nowrap;
+            padding: 2px 6px;
+            border-radius: 4px;
+            transition: all 0.3s;
+        }
+
+        .code-line.active {
+            color: #fff;
+            background: rgba(255,51,51,0.25);
+            border: 1px solid #ff3333;
+            text-shadow: 0 0 10px #ff3333;
+            box-shadow: 0 0 15px rgba(255,51,51,0.4);
+        }
+
+        .code-line .kw { color: #ce93d8; }
+        .code-line .var { color: #81d4fa; }
+        .code-line .num { color: #ffcc80; }
+        .code-line .str { color: #a5d6a7; }
+        .code-line .op { color: #ef9a9a; }
+        .code-line .func { color: #80cbc4; }
+        .code-line .comment { color: #666; font-style: italic; }
+    </style>
+</head>
+<body>
+
+<!-- 顶部 -->
+<div class="header">
+    <h1>🔀 选择结构算法可视化演示</h1>
+</div>
+
+<!-- 引导说明 -->
+<div class="guide-tip">💡 拖动滑块，观察程序执行了哪条路径——流程图和代码会同步高亮</div>
+
+<!-- Tab 切换 -->
+<div class="tab-nav">
+    <button class="tab-btn active" data-case="access">📄 单层选择</button>
+    <button class="tab-btn" data-case="water">💧 嵌套选择</button>
+    <button class="tab-btn" data-case="grade">📊 多分支选择</button>
+</div>
+
+<!-- 主内容 -->
+<div class="main">
+    <!-- ============ 单层选择：门禁 ============ -->
+    <div class="view active" id="view-access">
+        <div class="control-panel">
+            <div class="control-title">⏰ 拖动设置当前时间</div>
+            <div class="slider-container">
+                <div class="slider-label">当前时间</div>
+                <input type="range" id="slider-access" min="0" max="24" value="12" step="1">
+                <div class="slider-value"><span id="val-access">12</span></div>
+                <div class="slider-unit">时</div>
+            </div>
+            <div class="stamp-box open" id="stamp-access">
+                <div class="stamp-icon" id="icon-access">🚪</div>
+                <div class="stamp-text" id="text-access">绿色开门</div>
+            </div>
+        </div>
+        <div class="viz-panel">
+            <svg class="flowchart" viewBox="0 0 500 600" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">
+                <defs>
+                    <marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+                        <path d="M0,0 L0,6 L8,3 z" fill="#5c6bc0"/>
+                    </marker>
+                    <marker id="arr-red" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+                        <path d="M0,0 L0,6 L8,3 z" fill="#ff3333"/>
+                    </marker>
+                </defs>
+                <g id="a-start"><rect x="175" y="10" width="150" height="45" rx="22" class="node-shape"/><text x="250" y="35" class="node-text">开始</text></g>
+                <path id="a-p0" d="M250 55 L250 90" class="connector"/>
+                <g id="a-input"><polygon points="160,90 340,90 320,140 180,140" class="node-shape"/><text x="250" y="118" class="node-text">输入时间 time</text></g>
+                <path id="a-p1" d="M250 140 L250 175" class="connector"/>
+                <g id="a-cond"><polygon points="250,175 370,235 250,295 130,235" class="node-shape"/><text x="250" y="237" class="node-text">time > 22 ?</text></g>
+                <text x="378" y="230" class="branch-label">是</text>
+                <path id="a-yes" d="M370 235 L430 235 L430 340" class="connector"/>
+                <text x="115" y="230" class="branch-label">否</text>
+                <path id="a-no" d="M130 235 L70 235 L70 340" class="connector"/>
+                <g id="a-alarm"><rect x="340" y="340" width="160" height="55" class="node-shape"/><text x="420" y="370" class="node-text" style="fill:#ff6b6b;font-weight:bold;">🔔 红色报警</text></g>
+                <g id="a-open"><rect x="0" y="340" width="160" height="55" class="node-shape"/><text x="80" y="370" class="node-text" style="fill:#69f0ae;font-weight:bold;">🚪 绿色开门</text></g>
+                <!-- 汇聚路径 -->
+                <path id="a-alarm-end" d="M420 395 L420 480 L250 480" class="connector"/>
+                <path id="a-open-end" d="M80 395 L80 480 L250 480" class="connector"/>
+                <!-- 汇聚点 -->
+                <circle cx="250" cy="480" r="3" class="merge-point" id="a-merge-dot"/>
+                <!-- 最终向下连接到结束 -->
+                <path id="a-final" d="M250 480 L250 510" class="connector"/>
+                <g id="a-end"><rect x="175" y="510" width="150" height="45" rx="22" class="node-shape"/><text x="250" y="535" class="node-text">结束</text></g>
+                <!-- 标题标注框 -->
+                <g id="a-title-box"><rect x="0" y="20" width="150" height="30" rx="15" style="fill:rgba(126,232,250,0.15);stroke:#7ee8fa;stroke-width:1.5"/><text x="70" y="35" class="node-text" style="fill:#7ee8fa;font-size:12px;font-weight:bold;">📄 单层选择：门禁系统</text></g>
+            </svg>
+        </div>
+    </div>
+
+    <!-- ============ 嵌套选择：水的三态 ============ -->
+    <div class="view" id="view-water">
+        <div class="control-panel">
+            <div class="control-title">🌡️ 拖动设置当前温度</div>
+            <div class="slider-container">
+                <div class="slider-label">当前温度</div>
+                <input type="range" id="slider-water" min="-20" max="120" value="25" step="1">
+                <div class="slider-value"><span id="val-water">25</span></div>
+                <div class="slider-unit">℃</div>
+            </div>
+            <div class="stamp-box water" id="stamp-water">
+                <div class="stamp-icon" id="icon-water">💧</div>
+                <div class="stamp-text" id="text-water">液态(水)</div>
+            </div>
+        </div>
+        <div class="viz-panel">
+            <svg class="flowchart" viewBox="0 0 600 700" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">
+                <defs>
+                    <marker id="arr-w" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+                        <path d="M0,0 L0,6 L9,3 z" fill="#5c6bc0"/>
+                    </marker>
+                    <marker id="arr-w-red" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+                        <path d="M0,0 L0,6 L9,3 z" fill="#ef4444"/>
+                    </marker>
+                </defs>
+
+                <!-- 1. 开始 -->
+                <g id="w-start" class="node"><rect x="250" y="20" width="100" height="40" rx="20" class="node-shape"/><text x="300" y="42" class="node-text">开始</text></g>
+                <path id="w-p0" d="M300 60 L300 100" class="connector"/>
+
+                <!-- 2. 输入 -->
+                <g id="w-input" class="node"><polygon points="230,100 370,100 350,150 210,150" class="node-shape"/><text x="290" y="127" class="node-text">输入温度 T</text></g>
+                <path id="w-p1" d="M290 150 L290 190" class="connector"/>
+
+                <!-- 3. 判断1: T <= 0? -->
+                <g id="w-cond1" class="node"><polygon points="290,190 360,230 290,270 220,230" class="node-shape"/><text x="290" y="232" class="node-text">T &lt;= 0 ?</text></g>
+
+                <!-- 3.1 YES: 左侧 -> 冰 -->
+                <text x="200" y="220" class="branch-label">Y</text>
+                <path id="w-yes1" d="M220 230 L130 230 L130 280" class="connector"/>
+
+                <!-- 4. 输出冰 -->
+                <g id="w-ice" class="node"><polygon points="80,280 180,280 160,330 60,330" class="node-shape"/><text x="120" y="307" class="node-text">输出"固态(冰)"</text></g>
+                <path id="w-ice-end" d="M110 330 L110 550 L300 550" class="connector"/>
+
+                <!-- 3.2 NO: 下方 -->
+                <text x="305" y="285" class="branch-label">N</text>
+                <path id="w-no1" d="M290 270 L290 320" class="connector"/>
+
+                <!-- 5. 判断2: T >= 100? -->
+                <g id="w-cond2" class="node"><polygon points="290,320 360,360 290,400 220,360" class="node-shape"/><text x="290" y="362" class="node-text">T &gt;= 100 ?</text></g>
+
+                <!-- 5.1 YES: 右侧 -> 汽 -->
+                <text x="375" y="350" class="branch-label">Y</text>
+                <path id="w-yes2" d="M360 360 L450 360 L450 410" class="connector"/>
+
+                <!-- 6. 输出气 -->
+                <g id="w-steam" class="node"><polygon points="400,410 500,410 480,460 380,460" class="node-shape"/><text x="440" y="437" class="node-text">输出"气态(汽)"</text></g>
+                <path id="w-steam-end" d="M430 460 L430 550 L300 550" class="connector"/>
+
+                <!-- 5.2 NO: 下方 -> 水 -->
+                <text x="305" y="415" class="branch-label">N</text>
+                <path id="w-no2" d="M290 400 L290 450" class="connector"/>
+
+                <!-- 7. 输出水 -->
+                <g id="w-water" class="node"><polygon points="240,450 340,450 320,500 220,500" class="node-shape"/><text x="280" y="477" class="node-text">输出"液态(水)"</text></g>
+                <path id="w-water-end" d="M270 500 L270 550 L300 550" class="connector"/>
+
+                <!-- 汇聚点 -->
+                <circle cx="300" cy="550" r="3" class="merge-point" id="w-merge-dot"/>
+
+                <!-- 8. 结束 -->
+                <path id="w-final" d="M300 550 L300 590" class="connector"/>
+                <g id="w-end" class="node"><rect x="250" y="590" width="100" height="40" rx="20" class="node-shape"/><text x="300" y="612" class="node-text">结束</text></g>
+                <!-- 标题标注框 -->
+                <g id="w-title-box"><rect x="-30" y="20" width="200" height="40" rx="15" style="fill:rgba(126,232,250,0.15);stroke:#7ee8fa;stroke-width:1.5"/><text x="70" y="40" class="node-text" style="fill:#7ee8fa;font-size:15px;font-weight:bold;">💧 嵌套选择：水的三态</text></g>
+            </svg>
+        </div>
+    </div>
+
+    <!-- ============ 多分支选择：成绩 ============ -->
+    <div class="view" id="view-grade">
+        <div class="control-panel">
+            <div class="control-title">📚 拖动设置当前分数</div>
+            <div class="slider-container">
+                <div class="slider-label">当前分数</div>
+                <input type="range" id="slider-grade" min="0" max="100" value="75" step="1">
+                <div class="slider-value"><span id="val-grade">75</span></div>
+                <div class="slider-unit">分</div>
+            </div>
+            <div class="stamp-box pass" id="stamp-grade">
+                <div class="stamp-icon" id="icon-grade">✅</div>
+                <div class="stamp-text" id="text-grade">及格</div>
+            </div>
+        </div>
+        <div class="viz-panel">
+            <svg class="flowchart" viewBox="0 0 620 900" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">
+                <defs>
+                    <marker id="arr-g" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+                        <path d="M0,0 L0,6 L9,3 z" fill="#5c6bc0"/>
+                    </marker>
+                    <marker id="arr-g-red" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+                        <path d="M0,0 L0,6 L9,3 z" fill="#ef4444"/>
+                    </marker>
+                </defs>
+
+                <!-- 1. 开始 -->
+                <g id="g-start" class="node"><rect x="260" y="20" width="100" height="40" rx="20" class="node-shape"/><text x="310" y="42" class="node-text">开始</text></g>
+                <path id="g-p0" d="M310 60 L310 100" class="connector"/>
+
+                <!-- 2. 输入 -->
+                <g id="g-input" class="node"><polygon points="240,100 380,100 360,150 220,150" class="node-shape"/><text x="300" y="127" class="node-text">输入分数 score</text></g>
+                <path id="g-p1" d="M300 150 L300 190" class="connector"/>
+
+                <!-- 3. 判断1: score >= 90? -->
+                <g id="g-cond1" class="node"><polygon points="300,190 370,230 300,270 230,230" class="node-shape"/><text x="300" y="232" class="node-text">score &gt;= 90 ?</text></g>
+
+                <!-- 3.1 YES: 向左 -> 优秀 -->
+                <text x="210" y="220" class="branch-label">Y</text>
+                <path id="g-yes1" d="M230 230 L150 230 L150 300" class="connector"/>
+
+                <!-- 4. 优秀 -->
+                <g id="g-excellent" class="node"><polygon points="90,300 190,300 170,350 70,350" class="node-shape"/><text x="130" y="327" class="node-text">输出优秀</text></g>
+
+                <!-- 3.2 NO: 向下 -->
+                <text x="315" y="285" class="branch-label">N</text>
+                <path id="g-no1" d="M300 270 L300 330" class="connector"/>
+
+                <!-- 5. 判断2: score >= 80? -->
+                <g id="g-cond2" class="node"><polygon points="300,330 370,370 300,410 230,370" class="node-shape"/><text x="300" y="372" class="node-text">score &gt;= 80 ?</text></g>
+
+                <!-- 5.1 YES: 向右 -> 良好 -->
+                <text x="385" y="360" class="branch-label">Y</text>
+                <path id="g-yes2" d="M370 370 L520 370 L520 440" class="connector"/>
+
+                <!-- 6. 良好 -->
+                <g id="g-good" class="node"><polygon points="470,440 570,440 550,490 450,490" class="node-shape"/><text x="500" y="467" class="node-text">输出良好</text></g>
+
+                <!-- 5.2 NO: 向下 -->
+                <text x="315" y="425" class="branch-label">N</text>
+                <path id="g-no2" d="M300 410 L300 470" class="connector"/>
+
+                <!-- 7. 判断3: score >= 60? -->
+                <g id="g-cond3" class="node"><polygon points="300,470 370,510 300,550 230,510" class="node-shape"/><text x="300" y="512" class="node-text">score &gt;= 60 ?</text></g>
+
+                <!-- 7.1 YES: 向左 -> 及格 -->
+                <text x="210" y="500" class="branch-label">Y</text>
+                <path id="g-yes3" d="M230 510 L150 510 L150 580" class="connector"/>
+
+                <!-- 8. 及格 -->
+                <g id="g-pass" class="node"><polygon points="90,580 190,580 170,630 70,630" class="node-shape"/><text x="130" y="607" class="node-text">输出及格</text></g>
+
+                <!-- 7.2 NO: 向右 -> 不及格 -->
+                <text x="385" y="535" class="branch-label">N</text>
+                <path id="g-no3" d="M370 510 L470 510 L470 580" class="connector"/>
+
+                <!-- 9. 不及格 -->
+                <g id="g-fail" class="node"><polygon points="410,580 510,580 490,630 390,630" class="node-shape"/><text x="450" y="607" class="node-text">输出不及格</text></g>
+
+                <!-- ========== 汇聚路径（从底部边缘中点往下延伸汇聚） ========== -->
+                <!-- 优秀: 底部中点(120,350) -> 下走到y=540 -> 左拐到x=40 -> 下走到y=750 -> 右拐到汇聚点(310,750) -->
+                <path id="g-excellent-end" d="M120 350 L120 540 L40 540 L40 750 L310 750" class="connector"/>
+
+                <!-- 良好: 底部中点(500,490) -> 下走到y=540 -> 右拐到x=610 -> 下走到y=750 -> 左拐到汇聚点(310,750) -->
+                <path id="g-good-end" d="M500 490 L500 540 L610 540 L610 750 L310 750" class="connector"/>
+
+                <!-- 及格: 底部中点(120,630) -> 下走到y=750 -> 右拐到汇聚点(310,750) -->
+                <path id="g-pass-end" d="M120 630 L120 750 L310 750" class="connector"/>
+
+                <!-- 不及格: 底部中点(440,630) -> 下走到y=750 -> 左拐到汇聚点(310,750) -->
+                <path id="g-fail-end" d="M440 630 L440 750 L310 750" class="connector"/>
+
+                <!-- 汇聚点 -->
+                <circle cx="310" cy="750" r="5" class="merge-point" id="g-merge-dot"/>
+
+                <!-- 最终向下连接到结束 -->
+                <path id="g-final" d="M310 750 L310 780" class="connector"/>
+
+                <!-- 10. 结束 -->
+                <g id="g-end" class="node"><rect x="260" y="780" width="100" height="40" rx="20" class="node-shape"/><text x="310" y="802" class="node-text">结束</text></g>
+                <!-- 标题标注框 -->
+                <g id="g-title-box"><rect x="-30" y="30" width="250" height="40" rx="15" style="fill:rgba(126,232,250,0.15);stroke:#7ee8fa;stroke-width:1.5"/><text x="90" y="50" class="node-text" style="fill:#7ee8fa;font-size:18px;font-weight:bold;">📊 多分支选择：成绩评定</text></g>
+            </svg>
+        </div>
+    </div>
+</div>
+
+<!-- 底部状态栏 -->
+<div class="status-bar">
+    <span class="status-label">📝 Python代码：</span>
+    <div class="code-display" id="codeDisplay">
+        <span class="code-line">拖动滑块查看代码执行位置</span>
+    </div>
+</div>
+
+<script>
+    // ========== 通用函数 ==========
+    function clearAll() {
+        document.querySelectorAll('.active-node').forEach(el => el.classList.remove('active-node'));
+        document.querySelectorAll('.active-path').forEach(el => {
+            el.classList.remove('active-path');
+            const marker = el.getAttribute('marker-end');
+            if (marker) {
+                if (marker.includes('arr-w-red')) el.setAttribute('marker-end', 'url(#arr-w)');
+                else if (marker.includes('arr-red')) el.setAttribute('marker-end', 'url(#arr)');
+            }
+        });
+        document.querySelectorAll('.merge-point').forEach(el => el.classList.remove('active-dot'));
+    }
+
+    function lightNode(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('active-node');
+    }
+
+    function lightPath(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('active-path');
+    }
+
+    function setMarker(id, markerId) {
+        const el = document.getElementById(id);
+        if (el) el.setAttribute('marker-end', markerId);
+    }
+
+    function showCode(lines) {
+        const codeDisplay = document.getElementById('codeDisplay');
+        codeDisplay.innerHTML = lines.map((line, i) =>
+            `<span class="code-line${line.active ? ' active' : ''}">${line.html}</span>`
+        ).join('');
+    }
+
+    // ========== 单层选择（门禁） ==========
+    function updateAccess() {
+        const slider = document.getElementById('slider-access');
+        const val = document.getElementById('val-access');
+        const stamp = document.getElementById('stamp-access');
+        const icon = document.getElementById('icon-access');
+        const text = document.getElementById('text-access');
+
+        const codeLines = [
+            { html: '<span class="var">time</span> = <span class="func">int</span>(<span class="func">input</span>(<span class="str">"请输入当前时间: "</span>))' },
+            { html: '<span class="kw">if</span> <span class="var">time</span> <span class="op">&gt;</span> <span class="num">22</span>:' },
+            { html: '<span class="str">    </span><span class="func">print</span>(<span class="str">"红色报警"</span>)' },
+            { html: '<span class="kw">else</span>:' },
+            { html: '<span class="str">    </span><span class="func">print</span>(<span class="str">"绿色开门"</span>)' }
+        ];
+
+        function update() {
+            const t = parseInt(slider.value);
+            val.textContent = t;
+
+            clearAll();
+
+            // 追踪路径
+            lightNode('a-start');
+            lightPath('a-p0');
+            setMarker('a-p0', 'url(#arr-red)');
+            lightNode('a-input');
+            lightPath('a-p1');
+            setMarker('a-p1', 'url(#arr-red)');
+            lightNode('a-cond');
+
+            if (t > 22) {
+                lightPath('a-yes');
+                setMarker('a-yes', 'url(#arr-red)');
+                lightNode('a-alarm');
+                lightPath('a-alarm-end');
+                lightPath('a-final');
+                document.getElementById('a-merge-dot').classList.add('active-dot');
+                lightNode('a-end');
+                stamp.className = 'stamp-box alarm';
+                icon.textContent = '🔔';
+                text.textContent = '红色报警';
+                showCode([
+                    codeLines[0],
+                    { ...codeLines[1], html: '<span class="kw">if</span> <span class="var">time</span> <span class="op">&gt;</span> <span class="num">22</span>:' + ' <span style="color:#ff6b6b">← True</span>' },
+                    { ...codeLines[2], active: true },
+                    codeLines[3],
+                    codeLines[4]
+                ]);
+            } else {
+                lightPath('a-no');
+                setMarker('a-no', 'url(#arr-red)');
+                lightNode('a-open');
+                lightPath('a-open-end');
+                lightPath('a-final');
+                document.getElementById('a-merge-dot').classList.add('active-dot');
+                lightNode('a-end');
+                stamp.className = 'stamp-box open';
+                icon.textContent = '🚪';
+                text.textContent = '绿色开门';
+                showCode([
+                    codeLines[0],
+                    { ...codeLines[1], html: '<span class="kw">if</span> <span class="var">time</span> <span class="op">&gt;</span> <span class="num">22</span>:' + ' <span style="color:#69f0ae">← False</span>' },
+                    codeLines[2],
+                    { ...codeLines[3], active: true },
+                    { ...codeLines[4], active: true }
+                ]);
+            }
+        }
+
+        slider.addEventListener('input', update);
+        update();
+    }
+
+    // ========== 嵌套选择（水的三态） ==========
+    function updateWater() {
+        const slider = document.getElementById('slider-water');
+        const val = document.getElementById('val-water');
+        const stamp = document.getElementById('stamp-water');
+        const icon = document.getElementById('icon-water');
+        const text = document.getElementById('text-water');
+
+        const codeLines = [
+            { html: '<span class="var">T</span> = <span class="func">int</span>(<span class="func">input</span>(<span class="str">"请输入当前温度: "</span>))' },
+            { html: '<span class="kw">if</span> <span class="var">T</span> <span class="op">&lt;=</span> <span class="num">0</span>:' },
+            { html: '<span class="str">    </span><span class="func">print</span>(<span class="str">"固态(冰)"</span>)' },
+            { html: '<span class="kw">elif</span> <span class="var">T</span> <span class="op">&gt;=</span> <span class="num">100</span>:' },
+            { html: '<span class="str">    </span><span class="func">print</span>(<span class="str">"气态(汽)"</span>)' },
+            { html: '<span class="kw">else</span>:' },
+            { html: '<span class="str">    </span><span class="func">print</span>(<span class="str">"液态(水)"</span>)' }
+        ];
+
+        function update() {
+            const t = parseInt(slider.value);
+            val.textContent = t;
+
+            clearAll();
+
+            lightNode('w-start');
+            lightPath('w-p0');
+            lightNode('w-input');
+            lightPath('w-p1');
+            lightNode('w-cond1');
+
+            if (t <= 0) {
+                // 冰
+                lightPath('w-yes1');
+                lightNode('w-ice');
+                lightPath('w-ice-end');
+                stamp.className = 'stamp-box ice';
+                icon.textContent = '🧊';
+                text.textContent = '固态(冰)';
+                showCode([
+                    codeLines[0],
+                    { ...codeLines[1], html: '<span class="kw">if</span> <span class="var">T</span> <span class="op">&lt;=</span> <span class="num">0</span>:' + ' <span style="color:#81d4fa">← True</span>' },
+                    { ...codeLines[2], active: true },
+                    codeLines[3],
+                    codeLines[4],
+                    codeLines[5],
+                    codeLines[6]
+                ]);
+            } else if (t >= 100) {
+                // 气
+                lightPath('w-no1');
+                lightNode('w-cond2');
+                lightPath('w-yes2');
+                lightNode('w-steam');
+                lightPath('w-steam-end');
+                stamp.className = 'stamp-box steam';
+                icon.textContent = '♨️';
+                text.textContent = '气态(汽)';
+                showCode([
+                    codeLines[0],
+                    { ...codeLines[1], html: '<span class="kw">if</span> <span class="var">T</span> <span class="op">&lt;=</span> <span class="num">0</span>:' + ' <span style="color:#ef5350">← False</span>' },
+                    codeLines[2],
+                    { ...codeLines[3], html: '<span class="kw">elif</span> <span class="var">T</span> <span class="op">&gt;=</span> <span class="num">100</span>:' + ' <span style="color:#ff8a65">← True</span>' },
+                    { ...codeLines[4], active: true },
+                    codeLines[5],
+                    codeLines[6]
+                ]);
+            } else {
+                // 水
+                lightPath('w-no1');
+                lightNode('w-cond2');
+                lightPath('w-no2');
+                lightNode('w-water');
+                lightPath('w-water-end');
+                stamp.className = 'stamp-box water';
+                icon.textContent = '💧';
+                text.textContent = '液态(水)';
+                showCode([
+                    codeLines[0],
+                    { ...codeLines[1], html: '<span class="kw">if</span> <span class="var">T</span> <span class="op">&lt;=</span> <span class="num">0</span>:' + ' <span style="color:#ef5350">← False</span>' },
+                    codeLines[2],
+                    { ...codeLines[3], html: '<span class="kw">elif</span> <span class="var">T</span> <span class="op">&gt;=</span> <span class="num">100</span>:' + ' <span style="color:#ef5350">← False</span>' },
+                    codeLines[4],
+                    { ...codeLines[5], active: true },
+                    { ...codeLines[6], active: true }
+                ]);
+            }
+
+            // 汇聚到结束
+            lightPath('w-final');
+            lightNode('w-end');
+        }
+
+        slider.addEventListener('input', update);
+        update();
+    }
+
+    // ========== 多分支选择（成绩） ==========
+    function updateGrade() {
+        const slider = document.getElementById('slider-grade');
+        const val = document.getElementById('val-grade');
+        const stamp = document.getElementById('stamp-grade');
+        const icon = document.getElementById('icon-grade');
+        const text = document.getElementById('text-grade');
+
+        const codeLines = [
+            { html: '<span class="var">score</span> = <span class="func">int</span>(<span class="func">input</span>(<span class="str">"请输入分数: "</span>))' },
+            { html: '<span class="kw">if</span> <span class="var">score</span> <span class="op">&gt;=</span> <span class="num">90</span>:' },
+            { html: '<span class="str">    </span><span class="func">print</span>(<span class="str">"优秀"</span>)' },
+            { html: '<span class="kw">elif</span> <span class="var">score</span> <span class="op">&gt;=</span> <span class="num">80</span>:' },
+            { html: '<span class="str">    </span><span class="func">print</span>(<span class="str">"良好"</span>)' },
+            { html: '<span class="kw">elif</span> <span class="var">score</span> <span class="op">&gt;=</span> <span class="num">60</span>:' },
+            { html: '<span class="str">    </span><span class="func">print</span>(<span class="str">"及格"</span>)' },
+            { html: '<span class="kw">else</span>:' },
+            { html: '<span class="str">    </span><span class="func">print</span>(<span class="str">"不及格"</span>)' }
+        ];
+
+        function update() {
+            const s = parseInt(slider.value);
+            val.textContent = s;
+
+            clearAll();
+
+            lightNode('g-start');
+            lightPath('g-p0');
+            lightNode('g-input');
+            lightPath('g-p1');
+            lightNode('g-cond1');
+
+            if (s >= 90) {
+                // 优秀
+                lightPath('g-yes1');
+                lightNode('g-excellent');
+                lightPath('g-excellent-end');
+                stamp.className = 'stamp-box excellent';
+                icon.textContent = '🌟';
+                text.textContent = '优秀';
+                showCode([
+                    codeLines[0],
+                    { ...codeLines[1], html: '<span class="kw">if</span> <span class="var">score</span> <span class="op">&gt;=</span> <span class="num">90</span>:' + ' <span style="color:#ffd54f">← True</span>' },
+                    { ...codeLines[2], active: true },
+                    codeLines[3],
+                    codeLines[4],
+                    codeLines[5],
+                    codeLines[6],
+                    codeLines[7],
+                    codeLines[8]
+                ]);
+            } else if (s >= 80) {
+                // 良好
+                lightPath('g-no1');
+                lightNode('g-cond2');
+                lightPath('g-yes2');
+                lightNode('g-good');
+                lightPath('g-good-end');
+                stamp.className = 'stamp-box good';
+                icon.textContent = '👍';
+                text.textContent = '良好';
+                showCode([
+                    codeLines[0],
+                    { ...codeLines[1], html: '<span class="kw">if</span> <span class="var">score</span> <span class="op">&gt;=</span> <span class="num">90</span>:' + ' <span style="color:#ef5350">← False</span>' },
+                    codeLines[2],
+                    { ...codeLines[3], html: '<span class="kw">elif</span> <span class="var">score</span> <span class="op">&gt;=</span> <span class="num">80</span>:' + ' <span style="color:#81c784">← True</span>' },
+                    { ...codeLines[4], active: true },
+                    codeLines[5],
+                    codeLines[6],
+                    codeLines[7],
+                    codeLines[8]
+                ]);
+            } else if (s >= 60) {
+                // 及格
+                lightPath('g-no1');
+                lightNode('g-cond2');
+                lightPath('g-no2');
+                lightNode('g-cond3');
+                lightPath('g-yes3');
+                lightNode('g-pass');
+                lightPath('g-pass-end');
+                stamp.className = 'stamp-box pass';
+                icon.textContent = '✅';
+                text.textContent = '及格';
+                showCode([
+                    codeLines[0],
+                    { ...codeLines[1], html: '<span class="kw">if</span> <span class="var">score</span> <span class="op">&gt;=</span> <span class="num">90</span>:' + ' <span style="color:#ef5350">← False</span>' },
+                    codeLines[2],
+                    { ...codeLines[3], html: '<span class="kw">elif</span> <span class="var">score</span> <span class="op">&gt;=</span> <span class="num">80</span>:' + ' <span style="color:#ef5350">← False</span>' },
+                    codeLines[4],
+                    { ...codeLines[5], html: '<span class="kw">elif</span> <span class="var">score</span> <span class="op">&gt;=</span> <span class="num">60</span>:' + ' <span style="color:#64b5f6">← True</span>' },
+                    { ...codeLines[6], active: true },
+                    codeLines[7],
+                    codeLines[8]
+                ]);
+            } else {
+                // 不及格
+                lightPath('g-no1');
+                lightNode('g-cond2');
+                lightPath('g-no2');
+                lightNode('g-cond3');
+                lightPath('g-no3');
+                lightNode('g-fail');
+                lightPath('g-fail-end');
+                stamp.className = 'stamp-box fail';
+                icon.textContent = '❌';
+                text.textContent = '不及格';
+                showCode([
+                    codeLines[0],
+                    { ...codeLines[1], html: '<span class="kw">if</span> <span class="var">score</span> <span class="op">&gt;=</span> <span class="num">90</span>:' + ' <span style="color:#ef5350">← False</span>' },
+                    codeLines[2],
+                    { ...codeLines[3], html: '<span class="kw">elif</span> <span class="var">score</span> <span class="op">&gt;=</span> <span class="num">80</span>:' + ' <span style="color:#ef5350">← False</span>' },
+                    codeLines[4],
+                    { ...codeLines[5], html: '<span class="kw">elif</span> <span class="var">score</span> <span class="op">&gt;=</span> <span class="num">60</span>:' + ' <span style="color:#ef5350">← False</span>' },
+                    codeLines[6],
+                    { ...codeLines[7], active: true },
+                    { ...codeLines[8], active: true }
+                ]);
+            }
+
+            // 汇聚到结束
+            lightPath('g-final');
+            lightNode('g-end');
+        }
+
+        slider.addEventListener('input', update);
+        update();
+    }
+    // ========== Tab 切换 ==========
+    let currentCase = 'access';
+
+    function switchCase(name) {
+        currentCase = name;
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.case === name);
+        });
+        document.querySelectorAll('.view').forEach(v => {
+            v.classList.toggle('active', v.id === 'view-' + name);
+        });
+
+        if (name === 'access') updateAccess();
+        else if (name === 'water') updateWater();
+        else if (name === 'grade') updateGrade();
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchCase(btn.dataset.case));
+    });
+
+    // ========== 初始化 ==========
+    updateAccess();
+</script>
+
+<!-- Coze 智能助教聊天组件 -->
+
+
+<script src="https://lf-cdn.coze.cn/obj/unpkg/flow-platform/chat-app-sdk/1.2.0-beta.19/libs/cn/index.js"></script>
+<script>
+  // Coze 智能助教聊天组件 - OAuth 方式接入
+  new CozeWebSDK.WebChatClient({
+    config: {
+      bot_id: '7630351983224340521',
+    },
+    componentProps: {
+      title: 'AI助教"小择"',
+    },
+    auth: {
+      type: 'oauth',
+      client_id: '58046407209203683430470747419141.app.coze',
+      redirect_uri: 'https://liuting071-prog.github.io/algo/',
+      scope: 'chat:read chat:write'
+    }
+  });
+</script>
+</body>
+</html>
